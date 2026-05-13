@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>OkulYokla — Dijital Yoklama Sistemi</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --blue:#185FA5; --blue-bg:#E6F1FB; --blue-dark:#0C447C;
+  --green:#3B6D11; --green-bg:#EAF3DE;
+  --red:#A32D2D; --red-bg:#FCEBEB;
+  --amber:#854F0B; --amber-bg:#FAEEDA;
+  --purple:#3C3489; --purple-bg:#EEEDFE;
+  --teal:#085041; --teal-bg:#E1F5EE;
+  --gray-bg:#F1EFE8;
+  --bg:#fff; --bg2:#f7f7f3; --bg3:#ebebeb;
+  --border:#e2e2da; --text:#1a1a1a; --text2:#666;
+  --radius:8px; --radius-lg:14px;
+  --shadow:0 1px 4px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--text);background:var(--bg2)}
+input,select,textarea,button{font-family:inherit;font-size:14px}
+input,select,textarea{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none;transition:border .15s}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,95,165,.1)}
+.btn{padding:9px 16px;border-radius:var(--radius);cursor:pointer;border:1.5px solid var(--border);background:var(--bg);color:var(--text);display:inline-flex;align-items:center;gap:7px;font-weight:500;transition:all .15s;white-space:nowrap;user-select:none}
+.btn:hover{background:var(--bg3)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-primary:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
+.btn-danger{background:var(--red-bg);color:var(--red);border-color:#f5c6c6}
+.btn-success{background:var(--green-bg);color:var(--green);border-color:#c3dda0}
+.btn-sm{padding:6px 11px;font-size:13px}
+.btn-block{width:100%;justify-content:center}
+.badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block;line-height:1.4}
+.b-blue{background:var(--blue-bg);color:var(--blue-dark)}
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-gray{background:var(--gray-bg);color:var(--text2)}
+.b-purple{background:var(--purple-bg);color:var(--purple)}
+.b-teal{background:var(--teal-bg);color:var(--teal)}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--bg);border-bottom:1.5px solid var(--border);padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:var(--shadow)}
+.logo{font-size:17px;font-weight:700;color:var(--blue);display:flex;align-items:center;gap:8px}
+.user-chip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.layout{display:flex;flex:1;min-height:0}
+.sidebar{width:210px;flex-shrink:0;background:var(--bg);border-right:1.5px solid var(--border);padding:8px 0;overflow-y:auto}
+.main-content{flex:1;padding:20px;overflow-y:auto;min-width:0}
+
+/* ── NAV ── */
+.nav-sec{font-size:10px;font-weight:700;color:var(--text2);padding:12px 16px 4px;text-transform:uppercase;letter-spacing:.07em}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border-left:3px solid transparent;transition:all .12s}
+.nav-item:hover{background:var(--bg2);color:var(--text)}
+.nav-item.active{background:var(--blue-bg);color:var(--blue);border-left-color:var(--blue)}
+.nav-item i{font-size:17px;width:20px;flex-shrink:0}
+
+/* ── CARDS ── */
+.card{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+.stat-n{font-size:28px;font-weight:700;line-height:1}
+.stat-l{font-size:11px;color:var(--text2);margin-top:4px}
+.n-blue{color:var(--blue)}.n-green{color:var(--green)}.n-red{color:var(--red)}.n-amber{color:var(--amber)}.n-purple{color:var(--purple)}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius);border:1.5px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:400px}
+th{text-align:left;padding:9px 12px;border-bottom:1.5px solid var(--border);font-weight:700;font-size:11px;color:var(--text2);background:var(--bg2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf7}
+
+/* ── ROW ── */
+.row{display:flex;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);gap:10px}
+.row:last-child{border-bottom:none}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+
+/* ── ATTENDANCE BTNS ── */
+.att-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:var(--bg);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0}
+.att-btn:active{transform:scale(.9)}
+.sel-P{background:var(--green-bg);border-color:#aad67c;box-shadow:0 0 0 3px rgba(59,109,17,.15)}
+.sel-A{background:var(--red-bg);border-color:#f5a0a0;box-shadow:0 0 0 3px rgba(163,45,45,.15)}
+.sel-L{background:var(--amber-bg);border-color:#f5c97a;box-shadow:0 0 0 3px rgba(133,79,11,.15)}
+.sel-E{background:var(--blue-bg);border-color:#90c4f5;box-shadow:0 0 0 3px rgba(24,95,165,.15)}
+
+/* ── SUMBAR ── */
+.sumbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.sum-item{text-align:center;padding:10px 6px;border-radius:var(--radius);font-size:12px;font-weight:600}
+.sum-n{font-size:22px;font-weight:700;display:block;line-height:1.1;margin-bottom:3px}
+
+/* ── NOTIF ── */
+.notif{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:12px;line-height:1.5}
+.n-info{background:var(--blue-bg);color:var(--blue-dark);border:1.5px solid #b0d4f5}
+.n-warn{background:var(--amber-bg);color:var(--amber);border:1.5px solid #f5c97a}
+.n-success{background:var(--green-bg);color:var(--green);border:1.5px solid #aad67c}
+.n-error{background:var(--red-bg);color:var(--red);border:1.5px solid #f5a0a0}
+
+/* ── PAGE HEADER ── */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.page-title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:9px}
+
+/* ── PROGRESS ── */
+.pbar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:5px}
+.pbar-fill{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+.modal{background:var(--bg);border-radius:var(--radius-lg);padding:22px;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.18)}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.form-group{margin-bottom:13px}
+.form-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.04em}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-hint{font-size:11px;color:var(--text2);margin-top:4px}
+
+/* ── LOGIN ── */
+.login-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#f0f6ff 0%,#f7f7f3 100%)}
+.login-box{width:100%;max-width:380px}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo-icon{width:64px;height:64px;background:var(--blue);border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center}
+.role-btns{display:flex;gap:10px;margin-bottom:18px}
+.role-btn{flex:1;padding:14px;border:2px solid var(--border);border-radius:var(--radius);background:var(--bg);cursor:pointer;text-align:center;transition:all .15s}
+.role-btn:hover{background:var(--bg2)}
+.role-btn.active{border-color:var(--blue);background:var(--blue-bg)}
+.role-btn i{font-size:24px;color:var(--blue);display:block;margin-bottom:5px}
+.role-btn span{font-size:13px;font-weight:600;color:var(--text)}
+
+/* ── PROG TABLE ── */
+.prog-tbl{border-collapse:collapse;width:100%;min-width:550px;font-size:12px}
+.prog-tbl th,.prog-tbl td{border:1px solid var(--border);padding:8px 6px;text-align:center;vertical-align:middle}
+.prog-tbl th{background:var(--bg2);font-weight:700;font-size:11px;color:var(--text2);text-transform:uppercase}
+.ders-chip{display:inline-block;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
+
+/* ── SETUP SCREEN ── */
+.setup-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg2)}
+.setup-box{max-width:520px;width:100%}
+
+/* ── LOADING ── */
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;color:var(--text2);font-size:15px}
+
+/* ── MOBILE ── */
+@media(max-width:640px){
+  .sidebar{display:none}
+  .main-content{padding:14px}
+  .bottom-nav{display:flex!important}
+  .form-row{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .sumbar{grid-template-columns:repeat(2,1fr)}
+  .page-title{font-size:17px}
+  .card{padding:13px}
+}
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1.5px solid var(--border);z-index:200;padding-bottom:env(safe-area-inset-bottom)}
+.bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;font-size:10px;font-weight:600;color:var(--text2);cursor:pointer;transition:color .12s;border:none;background:none}
+.bottom-nav-item i{font-size:22px}
+.bottom-nav-item.active{color:var(--blue)}
+/* push content above bottom nav on mobile */
+@media(max-width:640px){.main-content{padding-bottom:80px}}
+
+/* ── TAGS ── */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:var(--radius);font-size:12px;font-weight:500;background:var(--bg2);border:1px solid var(--border);color:var(--text2);margin:2px}
+.search-wrap{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.search-wrap input,.search-wrap select{max-width:200px}
+
+/* ── REALTIME DOT ── */
+.live-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:4px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--border);margin:14px 0}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text2)}
+.empty-state i{font-size:44px;display:block;margin-bottom:12px;opacity:.4}
+code{background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px;font-family:monospace}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="loading-screen" id="loading">
+    <div class="spinner"></div>
+    <span>Sistem yükleniyor...</span>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  SUPABASE BAĞLANTI AYARLARI
+//  !! Bu değerleri kendi Supabase projenizden alın !!
+// ═══════════════════════════════════════════════
+const SUPABASE_URL = 'https://PROJENIZ.supabase.co';
+const SUPABASE_ANON_KEY = 'BURAYA_ANON_KEY_YAPISTIRIN';
+
+// ─── Renk haritası ───
+const RENK_MAP = {
+  blue:['#E6F1FB','#0C447C'], teal:['#E1F5EE','#085041'],
+  purple:['#EEEDFE','#3C3489'], amber:['#FAEEDA','#633806'],
+  green:['#EAF3DE','#27500A'], red:['#FCEBEB','#A32D2D'], gray:['#F1EFE8','#444441']
+};
+const GUNLER = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma'];
+const SAATLER = [1,2,3,4,5,6,7];
+const DURUM_LABEL = {P:'Mevcut',A:'Devamsız',L:'Geç',E:'Mazeretli'};
+
+// ─── State ───
+let sb, APP = {
+  user:null, page:'', modal:null,
+  siniflar:[], ogrenciler:[], dersler:[], kullanicilar:[], ogretmenSinif:[],
+  programlar:{}, yoklamalar:{}, yoklamaDetay:{},
+  filter:{ogrSinif:'', ogrArama:''},
+  yokData:{}, yokSinif:null,
+  progSinif:null, tProgSinif:null, editGun:'Pazartesi',
+  loading:false, toast:null, toastTimer:null,
+  configured: SUPABASE_URL !== 'https://PROJENIZ.supabase.co',
+};
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!APP.configured) { showSetup(); return; }
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    await loadAll();
+    subscribeRealtime();
+    render();
+  } catch(e) {
+    showSetup(e.message);
+  }
+});
+
+async function loadAll() {
+  const [s, o, d, k, os, yk, yd, prog] = await Promise.all([
+    sb.from('siniflar').select('*').order('id'),
+    sb.from('ogrenciler').select('*').order('sinif_id').order('no'),
+    sb.from('dersler').select('*').order('id'),
+    sb.from('kullanicilar').select('*').order('id'),
+    sb.from('ogretmen_sinif').select('*'),
+    sb.from('yoklamalar').select('*').order('tarih', {ascending:false}),
+    sb.from('yoklama_detay').select('*'),
+    sb.from('ders_programi').select('*'),
+  ]);
+  APP.siniflar = s.data||[];
+  APP.ogrenciler = o.data||[];
+  APP.dersler = d.data||[];
+  APP.kullanicilar = k.data||[];
+  APP.ogretmenSinif = os.data||[];
+  // Yoklama map
+  APP.yoklamalar = {};
+  (yk.data||[]).forEach(y => APP.yoklamalar[y.id] = y);
+  APP.yoklamaDetay = {};
+  (yd.data||[]).forEach(d => {
+    if (!APP.yoklamaDetay[d.yoklama_id]) APP.yoklamaDetay[d.yoklama_id] = {};
+    APP.yoklamaDetay[d.yoklama_id][d.ogrenci_id] = d.durum;
+  });
+  // Program map: {sinif_id: {Gun: {saat: ders_adi}}}
+  APP.programlar = {};
+  (prog.data||[]).forEach(p => {
+    if (!APP.programlar[p.sinif_id]) APP.programlar[p.sinif_id] = {};
+    if (!APP.programlar[p.sinif_id][p.gun]) APP.programlar[p.sinif_id][p.gun] = {};
+    APP.programlar[p.sinif_id][p.gun][p.saat] = p.ders_adi;
+  });
+  if (!APP.progSinif && APP.siniflar[0]) APP.progSinif = APP.siniflar[0].id;
+  if (!APP.tProgSinif && APP.siniflar[0]) APP.tProgSinif = APP.siniflar[0].id;
+}
+
+function subscribeRealtime() {
+  sb.channel('yoklama-changes')
+    .on('postgres_changes', {event:'*', schema:'public', table:'yoklamalar'}, async () => {
+      const {data} = await sb.from('yoklamalar').select('*').order('tarih', {ascending:false});
+      APP.yoklamalar = {};
+      (data||[]).forEach(y => APP.yoklamalar[y.id] = y);
+      render();
+    })
+    .on('postgres_changes', {event:'*', schema:'public', table:'yoklama_detay'}, async () => {
+      const {data} = await sb.from('yoklama_detay').select('*');
+      APP.yoklamaDetay = {};
+      (data||[]).forEach(d => {
+        if (!APP.yoklamaDetay[d.yoklama_id]) APP.yoklamaDetay[d.yoklama_id] = {};
+        APP.yoklamaDetay[d.yoklama_id][d.ogrenci_id] = d.durum;
+      });
+      render();
+    })
+    .subscribe();
+}
+
+// ═══════════════════════════════════════════════
+//  SETUP SCREEN (ilk kurulum)
+// ═══════════════════════════════════════════════
+function showSetup(err) {
+  document.getElementById('app').innerHTML = `
+  <div class="setup-screen">
+    <div class="setup-box">
+      <div class="login-logo">
+        <div class="login-logo-icon"><i class="ti ti-school" style="font-size:32px;color:#fff"></i></div>
+        <div style="font-size:24px;font-weight:700;color:var(--blue)">OkulYokla</div>
+        <div style="color:var(--text2);margin-top:4px">Supabase Bağlantı Kurulumu</div>
+      </div>
+      ${err ? `<div class="notif n-error"><i class="ti ti-alert-circle"></i><div><b>Bağlantı hatası:</b> ${err}</div></div>` : ''}
+      <div class="card">
+        <div class="card-title"><i class="ti ti-database"></i> Supabase Bağlantısı</div>
+        <div class="form-group">
+          <label class="form-label">Project URL</label>
+          <input id="s-url" placeholder="https://xxxx.supabase.co" value="${SUPABASE_URL !== 'https://PROJENIZ.supabase.co' ? SUPABASE_URL : ''}">
+          <div class="form-hint">Supabase Dashboard → Settings → API → Project URL</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Anon Public Key</label>
+          <input id="s-key" placeholder="eyJhbGci..." type="password">
+          <div class="form-hint">Supabase Dashboard → Settings → API → anon public</div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="testBaglan()">
+          <i class="ti ti-plug"></i> Bağlan ve Test Et
+        </button>
+      </div>
+      <div class="card" style="background:var(--blue-bg);border-color:#b0d4f5">
+        <div style="font-size:13px;line-height:1.7;color:var(--blue-dark)">
+          <b>Kurulum adımları:</b><br>
+          1. <a href="https://supabase.com" target="_blank" style="color:var(--blue)">supabase.com</a>'da ücretsiz hesap açın<br>
+          2. "New Project" oluşturun<br>
+          3. <code>1_supabase_kurulum.sql</code> dosyasını SQL Editor'de çalıştırın<br>
+          4. URL ve Anon Key'i yukarıya girin
+        </div>
+      </div>
+      <div id="setup-msg"></div>
+    </div>
+  </div>`;
+}
+
+window.testBaglan = async function() {
+  const url = document.getElementById('s-url').value.trim();
+  const key = document.getElementById('s-key').value.trim();
+  if (!url || !key) { document.getElementById('setup-msg').innerHTML = `<div class="notif n-warn"><i class="ti ti-alert-triangle"></i>URL ve Key giriniz.</div>`; return; }
+  document.getElementById('setup-msg').innerHTML = `<div class="notif n-info"><i class="ti ti-loader"></i>Test ediliyor...</div>`;
+  try {
+    const testSb = window.supabase.createClient(url, key);
+    const {error} = await testSb.from('siniflar').select('count');
+    if (error) throw error;
+    document.getElementById('setup-msg').innerHTML = `<div class="notif n-success"><i class="ti ti-check"></i>Bağlantı başarılı! Sayfa yenileniyor...</div>`;
+    // URL'e parametreleri ekle ve yenile
+    const newUrl = new URL(window.location.href);
+    newUrl.searchParams.set('sb_url', encodeURIComponent(url));
+    newUrl.searchParams.set('sb_key', encodeURIComponent(key));
+    setTimeout(() => { window.location.href = newUrl.toString(); }, 1200);
+  } catch(e) {
+    document.getElementById('setup-msg').innerHTML = `<div class="notif n-error"><i class="ti ti-x"></i><b>Hata:</b> ${e.message}</div>`;
+  }
+};
+
+// URL parametrelerinden key oku
+(function() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('sb_url') && p.get('sb_key')) {
+    const url = decodeURIComponent(p.get('sb_url'));
+    const key = decodeURIComponent(p.get('sb_key'));
+    if (url && key) {
+      // globals override
+      window._SB_URL = url; window._SB_KEY = key;
+      APP.configured = true;
+    }
+  }
+})();
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+function ava(ad, bg, tc, sz=36) {
+  const h = (ad||'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+  return `<div class="avatar" style="width:${sz}px;height:${sz}px;background:${bg};color:${tc};font-size:${Math.round(sz*.36)}px">${h}</div>`;
+}
+function sinifOgr(sid) { return APP.ogrenciler.filter(o=>o.sinif_id==sid); }
+function sinifAd(sid) { return (APP.siniflar.find(s=>s.id==sid)||{}).ad||'—'; }
+function ogretmenSiniflari(uid) { return APP.ogretmenSinif.filter(x=>x.kullanici_id==uid).map(x=>x.sinif_id); }
+function sinifOgretmenler(sid) { return APP.kullanicilar.filter(u=>u.rol==='ogretmen'&&ogretmenSiniflari(u.id).includes(sid)); }
+function getDers(ad) { return APP.dersler.find(d=>d.ad===ad)||{ad,kod:'?',renk:'gray'}; }
+function dersChip(ad) {
+  if (!ad) return '<span style="color:#bbb;font-size:11px">—</span>';
+  const d = getDers(ad); const r = RENK_MAP[d.renk]||RENK_MAP.gray;
+  return `<span class="ders-chip" style="background:${r[0]};color:${r[1]}">${ad}</span>`;
+}
+function bugunYoklama(sid) {
+  const tarih = bugunTarih();
+  return Object.values(APP.yoklamalar).find(y=>y.sinif_id==sid&&y.tarih===tarih)||null;
+}
+function bugunTarih() {
+  const n = new Date(); 
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+}
+function tarihGoster(t) {
+  if (!t) return '—';
+  const d = new Date(t+'T00:00:00');
+  return d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+}
+function showToast(msg, type='success') {
+  if (APP.toastTimer) clearTimeout(APP.toastTimer);
+  APP.toast = {msg, type};
+  renderToast();
+  APP.toastTimer = setTimeout(()=>{ APP.toast=null; renderToast(); }, 3000);
+}
+function renderToast() {
+  let t = $('toast');
+  if (!t) { t = document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;transition:all .3s;pointer-events:none'; document.body.appendChild(t); }
+  if (!APP.toast) { t.innerHTML=''; return; }
+  const cls = APP.toast.type==='error'?'n-error':APP.toast.type==='warn'?'n-warn':'n-success';
+  t.innerHTML = `<div class="notif ${cls}" style="box-shadow:0 4px 20px rgba(0,0,0,.15);min-width:220px;justify-content:center"><i class="ti ti-${APP.toast.type==='success'?'check':'alert-triangle'}"></i>${APP.toast.msg}</div>`;
+}
+function nextId(arr) { return arr.length ? Math.max(...arr.map(x=>x.id))+1 : 1; }
+
+// ═══════════════════════════════════════════════
+//  RENDER ENGINE
+// ═══════════════════════════════════════════════
+function render() {
+  const app = document.getElementById('app');
+  if (!APP.user) { app.innerHTML = renderLogin(); bindLoginEvents(); return; }
+  const isMudur = APP.user.rol === 'mudur';
+  app.innerHTML = `
+    <div id="app-inner" style="display:flex;flex-direction:column;min-height:100vh">
+      ${renderTopbar()}
+      <div class="layout">
+        <div class="sidebar">${isMudur ? renderMudurNav() : renderOgretmenNav()}</div>
+        <div class="main-content" id="main">${renderPage()}</div>
+      </div>
+      ${renderBottomNav()}
+      ${APP.modal ? renderModal() : ''}
+    </div>`;
+  renderToast();
+}
+
+function renderTopbar() {
+  const isMudur = APP.user.rol === 'mudur';
+  return `<div class="topbar">
+    <div class="logo"><i class="ti ti-school" style="font-size:22px"></i>OkulYokla</div>
+    <div class="user-chip">
+      <span class="live-dot"></span>
+      <span style="display:none;font-size:12px" id="sync-lbl">Canlı</span>
+      ${ava(APP.user.ad, isMudur?'#E6F1FB':'#E1F5EE', isMudur?'#0C447C':'#085041', 30)}
+      <span style="font-weight:600">${APP.user.ad}</span>
+      <span class="badge ${isMudur?'b-blue':'b-teal'}">${isMudur?'Müdür Yrd.':'Öğretmen'}</span>
+      <button class="btn btn-sm" onclick="cikisYap()"><i class="ti ti-logout"></i></button>
+    </div>
+  </div>`;
+}
+
+function navItem(id, ic, lbl) {
+  return `<div class="nav-item${APP.page===id?' active':''}" onclick="gp('${id}')"><i class="ti ${ic}"></i><span>${lbl}</span></div>`;
+}
+function renderMudurNav() {
+  return `<div class="nav-sec">Yönetim</div>
+    ${navItem('ozet','ti-layout-dashboard','Genel Bakış')}
+    ${navItem('siniflar','ti-door','Sınıf Yönetimi')}
+    ${navItem('ogrenciler','ti-users','Öğrenci Yönetimi')}
+    ${navItem('ogretmenler','ti-chalkboard','Öğretmenler')}
+    ${navItem('programlar','ti-calendar-time','Ders Programı')}
+    ${navItem('dersler','ti-book','Dersler')}
+    <div class="nav-sec">Takip</div>
+    ${navItem('tumyoklamalar','ti-clipboard-list','Tüm Yoklamalar')}
+    ${navItem('raporlar','ti-report-analytics','Raporlar')}`;
+}
+function renderOgretmenNav() {
+  return `<div class="nav-sec">Öğretmen</div>
+    ${navItem('derslerim','ti-chalkboard','Derslerim')}
+    ${navItem('yoklamaAl','ti-clipboard-check','Yoklama Al')}
+    ${navItem('programim','ti-calendar','Programım')}
+    ${navItem('gecmisim','ti-history','Geçmişim')}`;
+}
+function renderBottomNav() {
+  const isMudur = APP.user.rol === 'mudur';
+  const items = isMudur
+    ? [{id:'ozet',ic:'ti-layout-dashboard',l:'Bakış'},{id:'siniflar',ic:'ti-door',l:'Sınıflar'},{id:'ogrenciler',ic:'ti-users',l:'Öğrenciler'},{id:'tumyoklamalar',ic:'ti-clipboard-list',l:'Yoklama'},{id:'raporlar',ic:'ti-report-analytics',l:'Rapor'}]
+    : [{id:'derslerim',ic:'ti-chalkboard',l:'Derslerim'},{id:'yoklamaAl',ic:'ti-clipboard-check',l:'Yoklama'},{id:'programim',ic:'ti-calendar',l:'Program'},{id:'gecmisim',ic:'ti-history',l:'Geçmiş'}];
+  return `<nav class="bottom-nav">${items.map(x=>`<button class="bottom-nav-item${APP.page===x.id?' active':''}" onclick="gp('${x.id}')"><i class="ti ${x.ic}"></i>${x.l}</button>`).join('')}</nav>`;
+}
+window.gp = function(p) { APP.page=p; refreshMain(); };
+function refreshMain() {
+  const m = $('main'); if (m) m.innerHTML = renderPage();
+  // update nav active states
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const onclick = el.getAttribute('onclick')||'';
+    const id = (onclick.match(/'([^']+)'/))||[];
+    el.classList.toggle('active', id[1]===APP.page);
+  });
+  document.querySelectorAll('.bottom-nav-item').forEach(el => {
+    const onclick = el.getAttribute('onclick')||'';
+    const id = (onclick.match(/'([^']+)'/))||[];
+    el.classList.toggle('active', id[1]===APP.page);
+  });
+}
+
+function renderPage() {
+  const pages = {
+    ozet: pgOzet, siniflar: pgSiniflar, ogrenciler: pgOgrenciler,
+    ogretmenler: pgOgretmenler, programlar: pgProgramlar, dersler: pgDersler,
+    tumyoklamalar: pgTumYoklamalar, raporlar: pgRaporlar,
+    derslerim: pgDerslerim, yoklamaAl: pgYoklamaAl,
+    programim: pgProgramim, gecmisim: pgGecmisim,
+  };
+  const fn = pages[APP.page] || pgOzet;
+  return fn();
+}
+
+// ═══════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════
+function renderLogin() {
+  return `<div class="login-screen">
+    <div class="login-box">
+      <div class="login-logo">
+        <div class="login-logo-icon"><i class="ti ti-school" style="font-size:32px;color:#fff"></i></div>
+        <div style="font-size:24px;font-weight:700;color:var(--blue)">OkulYokla</div>
+        <div style="color:var(--text2);font-size:13px;margin-top:4px">Dijital Yoklama Sistemi</div>
+      </div>
+      <div class="role-btns">
+        <div class="role-btn${APP._loginRol!=='ogretmen'?' active':''}" onclick="setLoginRol('mudur')">
+          <i class="ti ti-shield-check"></i><span>Müdür Yrd.</span>
+        </div>
+        <div class="role-btn${APP._loginRol==='ogretmen'?' active':''}" onclick="setLoginRol('ogretmen')">
+          <i class="ti ti-chalkboard"></i><span>Öğretmen</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-group"><label class="form-label">Kullanıcı Adı</label><input id="l-u" placeholder="kullanici_adi"></div>
+        <div class="form-group"><label class="form-label">Şifre</label><input id="l-p" type="password" placeholder="••••••"></div>
+        ${APP.loginErr ? `<div class="notif n-error"><i class="ti ti-alert-circle"></i>${APP.loginErr}</div>` : ''}
+        <button class="btn btn-primary btn-block" id="login-btn" style="padding:12px"><i class="ti ti-login"></i>Giriş Yap</button>
+      </div>
+      <div class="notif n-info" style="font-size:12px"><i class="ti ti-info-circle"></i><div>Demo: mudur/1234 · ayse/1234 · mehmet/1234</div></div>
+    </div>
+  </div>`;
+}
+function bindLoginEvents() {
+  const btn = $('login-btn'); if (btn) btn.onclick = doLogin;
+  const up = $('l-p'); if (up) up.onkeydown = e => { if(e.key==='Enter') doLogin(); };
+}
+window.setLoginRol = function(r) { APP._loginRol=r; render(); };
+async function doLogin() {
+  const u = ($('l-u')||{}).value?.trim();
+  const p = ($('l-p')||{}).value;
+  if (!u||!p) return;
+  const rol = APP._loginRol||'mudur';
+  const found = APP.kullanicilar.find(x=>x.kullanici_adi===u&&x.sifre===p&&x.rol===rol);
+  if (found) { APP.user=found; APP.loginErr=''; APP.page=rol==='mudur'?'ozet':'derslerim'; render(); }
+  else { APP.loginErr='Kullanıcı adı veya şifre hatalı!'; render(); bindLoginEvents(); }
+}
+window.cikisYap = function() { APP.user=null; APP.page=''; render(); };
+
+// ═══════════════════════════════════════════════
+//  MÜDÜR SAYFALAR
+// ═══════════════════════════════════════════════
+function pgOzet() {
+  const tarih = bugunTarih();
+  const ykBugun = APP.siniflar.filter(s=>bugunYoklama(s.id));
+  const tumDetay = Object.values(APP.yoklamaDetay).flatMap(d=>Object.values(d));
+  const devamsiz = tumDetay.filter(x=>x==='A').length;
+  return `
+    <div class="page-header">
+      <div class="page-title"><i class="ti ti-layout-dashboard"></i>Genel Bakış</div>
+      <span style="font-size:12px;color:var(--text2)">${tarihGoster(tarih)}</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-n n-blue">${APP.siniflar.length}</div><div class="stat-l">Sınıf</div></div>
+      <div class="stat"><div class="stat-n n-purple">${APP.ogrenciler.length}</div><div class="stat-l">Öğrenci</div></div>
+      <div class="stat"><div class="stat-n n-green">${ykBugun.length}/${APP.siniflar.length}</div><div class="stat-l">Bugün Yoklama</div></div>
+      <div class="stat"><div class="stat-n n-red">${devamsiz}</div><div class="stat-l">Toplam Devamsız</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-sun"></i>Bugünkü Durum — Canlı <span class="live-dot"></span></div>
+      ${APP.siniflar.map(s=>{
+        const y = bugunYoklama(s.id);
+        const ogr = sinifOgr(s.id);
+        const detay = y ? APP.yoklamaDetay[y.id]||{} : {};
+        const mv = Object.values(detay).filter(x=>x==='P').length;
+        const pct = y&&ogr.length ? Math.round(mv/ogr.length*100) : 0;
+        const ogrs = sinifOgretmenler(s.id);
+        return `<div class="row">
+          <div style="width:48px;height:38px;background:var(--blue-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--blue);flex-shrink:0">${s.ad}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px">${ogr.length} öğrenci · <span style="color:var(--text2)">${ogrs.map(o=>o.ad).join(', ')||'Atanmadı'}</span></div>
+            ${y ? `<div class="pbar"><div class="pbar-fill" style="width:${pct}%;background:${pct>=80?'var(--green)':'var(--amber)'}"></div></div>
+            <div style="font-size:11px;color:var(--text2);margin-top:3px">${mv} mevcut — %${pct}</div>` :
+            '<div style="font-size:12px;color:var(--text2);margin-top:3px">Yoklama bekleniyor</div>'}
+          </div>
+          <span class="badge ${y?'b-green':'b-gray'}">${y?'✓ Alındı':'Bekliyor'}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chalkboard"></i>Öğretmen Durumu</div>
+      ${APP.kullanicilar.filter(u=>u.rol==='ogretmen').map(o=>{
+        const aldı = ogretmenSiniflari(o.id).some(sid=>bugunYoklama(sid));
+        return `<div class="row">
+          ${ava(o.ad,'#E6F1FB','#0C447C')}
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600">${o.ad}</div>
+            <div style="font-size:12px;color:var(--text2)">${o.brans} · ${ogretmenSiniflari(o.id).map(sinifAd).join(', ')||'Sınıf yok'}</div>
+          </div>
+          <span class="badge ${aldı?'b-green':'b-amber'}">${aldı?'Yoklama aldı':'Bekleniyor'}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function pgSiniflar() {
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-door"></i>Sınıf Yönetimi</div>
+    <button class="btn btn-primary btn-sm" onclick="om('sinifEkle')"><i class="ti ti-plus"></i>Sınıf Ekle</button>
+  </div>
+  ${APP.siniflar.map(s=>{
+    const ogr = sinifOgr(s.id);
+    const ogrs = sinifOgretmenler(s.id);
+    const y = bugunYoklama(s.id);
+    const detay = y ? APP.yoklamaDetay[y.id]||{} : {};
+    const mv = Object.values(detay).filter(x=>x==='P').length;
+    const pct = y&&ogr.length ? Math.round(mv/ogr.length*100) : 0;
+    return `<div class="card">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <div style="width:52px;height:52px;background:var(--blue-bg);color:var(--blue);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">${s.ad}</div>
+        <div style="flex:1;min-width:120px">
+          <div style="font-size:16px;font-weight:700">${s.ad} Sınıfı</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">${ogr.length} öğrenci · Kapasite: ${s.kapasite}</div>
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap">
+            ${ogrs.map(o=>`<span class="tag"><i class="ti ti-chalkboard" style="font-size:11px"></i>${o.ad}</span>`).join('')||'<span style="font-size:12px;color:#bbb">Öğretmen atanmamış</span>'}
+          </div>
+          ${y ? `<div class="pbar" style="margin-top:8px"><div class="pbar-fill" style="width:${pct}%;background:${pct>=80?'var(--green)':'var(--amber)'}"></div></div>
+          <div style="font-size:11px;color:var(--text2);margin-top:3px">Bugün: ${mv}/${ogr.length} mevcut (%${pct})</div>` : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="badge ${y?'b-green':'b-gray'}">${y?'✓ Yoklama alındı':'Bekliyor'}</span>
+          <button class="btn btn-sm" onclick="om('sinifDetay',${s.id})"><i class="ti ti-eye"></i>Detay</button>
+          <button class="btn btn-sm btn-danger" onclick="sinifSil(${s.id})"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}`;
+}
+
+function pgOgrenciler() {
+  let liste = APP.ogrenciler;
+  if (APP.filter.ogrSinif) liste = liste.filter(o=>o.sinif_id==APP.filter.ogrSinif);
+  if (APP.filter.ogrArama) { const a=APP.filter.ogrArama.toLowerCase(); liste=liste.filter(o=>o.ad.toLowerCase().includes(a)||String(o.no).includes(a)||o.veli_ad.toLowerCase().includes(a)); }
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-users"></i>Öğrenci Yönetimi</div>
+    <button class="btn btn-primary btn-sm" onclick="om('ogrEkle')"><i class="ti ti-plus"></i>Öğrenci Ekle</button>
+  </div>
+  <div class="search-wrap">
+    <input oninput="APP.filter.ogrArama=this.value;refreshMain()" placeholder="Ad, no, veli ara..." value="${APP.filter.ogrArama}" style="max-width:200px">
+    <select onchange="APP.filter.ogrSinif=this.value;refreshMain()" style="max-width:170px">
+      <option value="">Tüm sınıflar</option>
+      ${APP.siniflar.map(s=>`<option value="${s.id}"${APP.filter.ogrSinif==s.id?' selected':''}>${s.ad}</option>`).join('')}
+    </select>
+    <span style="font-size:12px;color:var(--text2);align-self:center">${liste.length} öğrenci</span>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+  <div class="tbl-wrap"><table>
+    <tr><th>#</th><th>Ad Soyad</th><th>No</th><th>Sınıf</th><th>Veli</th><th>Tel</th><th></th></tr>
+    ${liste.length ? liste.map((o,i)=>`<tr>
+      <td style="color:#bbb;width:36px">${i+1}</td>
+      <td><div style="display:flex;align-items:center;gap:8px">${ava(o.ad,'#EEEDFE','#3C3489',30)}<span style="font-weight:600">${o.ad}</span></div></td>
+      <td><span class="badge b-gray">${o.no}</span></td>
+      <td><span class="badge b-blue">${sinifAd(o.sinif_id)}</span></td>
+      <td>${o.veli_ad||'—'}</td>
+      <td style="color:var(--text2)">${o.veli_tel||'—'}</td>
+      <td><div style="display:flex;gap:4px">
+        <button class="btn btn-sm" onclick="om('ogrDuzenle',${o.id})"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="ogrSil(${o.id})"><i class="ti ti-trash"></i></button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="7"><div class="empty-state"><i class="ti ti-users-off"></i>Öğrenci bulunamadı</div></td></tr>`}
+  </table></div></div>`;
+}
+
+function pgOgretmenler() {
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-chalkboard"></i>Öğretmen Yönetimi</div>
+    <button class="btn btn-primary btn-sm" onclick="om('ogretmenEkle')"><i class="ti ti-plus"></i>Öğretmen Ekle</button>
+  </div>
+  ${APP.kullanicilar.filter(u=>u.rol==='ogretmen').map(o=>{
+    const aldı = ogretmenSiniflari(o.id).some(sid=>bugunYoklama(sid));
+    return `<div class="card">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        ${ava(o.ad,'#E6F1FB','#0C447C',46)}
+        <div style="flex:1;min-width:140px">
+          <div style="font-size:15px;font-weight:700">${o.ad}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">${o.brans||'—'} · <code>${o.kullanici_adi}</code></div>
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap">
+            ${ogretmenSiniflari(o.id).map(sid=>`<span class="badge b-blue" style="margin:2px">${sinifAd(sid)}</span>`).join('')||'<span style="color:#bbb;font-size:12px">Sınıf atanmamış</span>'}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="badge ${aldı?'b-green':'b-amber'}">${aldı?'Yoklama aldı':'Bekleniyor'}</span>
+          <button class="btn btn-sm" onclick="om('ogretmenDuzenle',${o.id})"><i class="ti ti-edit"></i>Düzenle</button>
+          <button class="btn btn-sm btn-danger" onclick="ogretmenSil(${o.id})"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}`;
+}
+
+function pgProgramlar() {
+  if (!APP.progSinif) APP.progSinif = APP.siniflar[0]?.id;
+  const prog = APP.programlar[APP.progSinif]||{};
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-calendar-time"></i>Ders Programları</div>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+    ${APP.siniflar.map(s=>`<button class="btn btn-sm${APP.progSinif==s.id?' btn-primary':''}" onclick="APP.progSinif=${s.id};refreshMain()">${s.ad}</button>`).join('')}
+  </div>
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between">
+      <span><i class="ti ti-calendar"></i>${sinifAd(APP.progSinif)} — Haftalık Program</span>
+      <button class="btn btn-sm" onclick="om('progDuzenle',${APP.progSinif})"><i class="ti ti-edit"></i>Düzenle</button>
+    </div>
+    <div class="tbl-wrap"><table class="prog-tbl">
+      <tr><th>Saat</th>${GUNLER.map(g=>`<th style="color:${g===bugunGun()?'var(--blue)':''}">${g}</th>`).join('')}</tr>
+      ${SAATLER.map(s=>`<tr>
+        <td style="font-weight:700;color:var(--text2);background:var(--bg2)">${s}. ders</td>
+        ${GUNLER.map(g=>`<td>${dersChip((prog[g]||{})[s])}</td>`).join('')}
+      </tr>`).join('')}
+    </table></div>
+  </div>`;
+}
+
+function pgDersler() {
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-book"></i>Ders Yönetimi</div>
+    <button class="btn btn-primary btn-sm" onclick="om('dersEkle')"><i class="ti ti-plus"></i>Ders Ekle</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+  <div class="tbl-wrap"><table>
+    <tr><th>Ders Adı</th><th>Kod</th><th>Görünüm</th><th></th></tr>
+    ${APP.dersler.map(d=>{const r=RENK_MAP[d.renk]||RENK_MAP.gray;return`<tr>
+      <td style="font-weight:600">${d.ad}</td>
+      <td><span class="badge b-gray">${d.kod}</span></td>
+      <td><span class="ders-chip" style="background:${r[0]};color:${r[1]}">${d.ad}</span></td>
+      <td><button class="btn btn-sm btn-danger" onclick="dersSil(${d.id})"><i class="ti ti-trash"></i></button></td>
+    </tr>`;}).join('')}
+  </table></div></div>`;
+}
+
+function pgTumYoklamalar() {
+  const ykler = Object.values(APP.yoklamalar).sort((a,b)=>b.tarih.localeCompare(a.tarih));
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-clipboard-list"></i>Tüm Yoklamalar</div>
+  </div>
+  ${ykler.length===0 ? `<div class="empty-state"><i class="ti ti-clipboard-x"></i>Henüz yoklama alınmadı.</div>` :
+  ykler.map(y=>{
+    const s = APP.siniflar.find(x=>x.id===y.sinif_id);if(!s)return '';
+    const ogr = sinifOgr(s.id);
+    const detay = APP.yoklamaDetay[y.id]||{};
+    const mv=Object.values(detay).filter(x=>x==='P').length;
+    const ab=Object.values(detay).filter(x=>x==='A').length;
+    const lt=Object.values(detay).filter(x=>x==='L').length;
+    const ex=Object.values(detay).filter(x=>x==='E').length;
+    const pct=ogr.length?Math.round(mv/ogr.length*100):0;
+    const ogrArr = ogr.filter(o=>detay[o.id]==='A');
+    return `<div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <span style="font-size:15px;font-weight:700">${s.ad} Sınıfı</span>
+        <span class="badge b-gray">${tarihGoster(y.tarih)}</span>
+        <span class="badge b-green" style="margin-left:auto">%${pct} devam</span>
+      </div>
+      <div class="sumbar">
+        <div class="sum-item" style="background:var(--green-bg);color:var(--green)"><span class="sum-n">${mv}</span>Mevcut</div>
+        <div class="sum-item" style="background:var(--red-bg);color:var(--red)"><span class="sum-n">${ab}</span>Devamsız</div>
+        <div class="sum-item" style="background:var(--amber-bg);color:var(--amber)"><span class="sum-n">${lt}</span>Geç</div>
+        <div class="sum-item" style="background:var(--blue-bg);color:var(--blue-dark)"><span class="sum-n">${ex}</span>Mazeretli</div>
+      </div>
+      ${ogrArr.length ? `<div style="font-size:12px;color:var(--red);margin-top:4px"><b>Devamsız:</b> ${ogrArr.map(o=>o.ad).join(', ')}</div>` : ''}
+    </div>`;
+  }).join('')}`;
+}
+
+function pgRaporlar() {
+  const raporlar = APP.siniflar.map(s=>{
+    const ogr = sinifOgr(s.id);
+    const y = bugunYoklama(s.id);
+    const detay = y ? APP.yoklamaDetay[y.id]||{} : {};
+    const mv=Object.values(detay).filter(x=>x==='P').length;
+    const ab=Object.values(detay).filter(x=>x==='A').length;
+    const lt=Object.values(detay).filter(x=>x==='L').length;
+    const pct=y&&ogr.length?Math.round(mv/ogr.length*100):null;
+    return {s,ogr,mv,ab,lt,pct,y};
+  });
+  // devamsız öğrenci sıralaması
+  const devMap = {};
+  Object.values(APP.yoklamaDetay).forEach(detay=>{
+    Object.entries(detay).forEach(([ogrId,durum])=>{
+      if(durum==='A') devMap[ogrId]=(devMap[ogrId]||0)+1;
+    });
+  });
+  const devList = Object.entries(devMap).map(([id,cnt])=>({o:APP.ogrenciler.find(x=>x.id==id),cnt})).filter(x=>x.o).sort((a,b)=>b.cnt-a.cnt);
+
+  return `<div class="page-header"><div class="page-title"><i class="ti ti-report-analytics"></i>Raporlar</div></div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-calendar-stats"></i>Günlük Devam — ${tarihGoster(bugunTarih())}</div>
+    <div class="tbl-wrap"><table>
+      <tr><th>Sınıf</th><th>Toplam</th><th>Mevcut</th><th>Devamsız</th><th>Geç</th><th>% Devam</th><th>Durum</th></tr>
+      ${raporlar.map(r=>`<tr>
+        <td><span class="badge b-blue">${r.s.ad}</span></td>
+        <td>${r.ogr.length}</td>
+        <td style="color:var(--green);font-weight:700">${r.y?r.mv:'—'}</td>
+        <td style="color:var(--red);font-weight:700">${r.y?r.ab:'—'}</td>
+        <td style="color:var(--amber)">${r.y?r.lt:'—'}</td>
+        <td>${r.pct!==null?`<span style="font-weight:700;color:${r.pct>=80?'var(--green)':'var(--red)'}">%${r.pct}</span>`:'—'}</td>
+        <td><span class="badge ${r.y?'b-green':'b-gray'}">${r.y?'Alındı':'Bekleniyor'}</span></td>
+      </tr>`).join('')}
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-alert-triangle"></i>En Çok Devamsız Öğrenciler</div>
+    ${devList.slice(0,8).map(({o,cnt})=>`<div class="row">
+      ${ava(o.ad,'#FCEBEB','#A32D2D',32)}
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600">${o.ad}</div>
+        <div style="font-size:12px;color:var(--text2)">${sinifAd(o.sinif_id)} · Veli: ${o.veli_ad||'—'} · ${o.veli_tel||'—'}</div>
+      </div>
+      <span class="badge b-red">${cnt} devamsızlık</span>
+    </div>`).join('')||'<div class="empty-state" style="padding:20px"><i class="ti ti-mood-happy" style="font-size:28px"></i>Devamsızlık kaydı yok</div>'}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  ÖĞRETMEN SAYFALAR
+// ═══════════════════════════════════════════════
+function pgDerslerim() {
+  const u = APP.user;
+  const benim = ogretmenSiniflari(u.id);
+  const siniflar = APP.siniflar.filter(s=>benim.includes(s.id));
+  const gun = bugunGun();
+  return `<div class="page-header">
+    <div class="page-title"><i class="ti ti-chalkboard"></i>Derslerim</div>
+    <span style="font-size:12px;color:var(--text2)">${tarihGoster(bugunTarih())}</span>
+  </div>
+  <div class="notif n-info"><i class="ti ti-info-circle" style="flex-shrink:0"></i>Bugün <b>${gun}</b> günü — sorumlu olduğunuz ${siniflar.length} sınıf</div>
+  ${siniflar.map(s=>{
+    const y = bugunYoklama(s.id);
+    const ogr = sinifOgr(s.id);
+    const prog = APP.programlar[s.id]||{};
+    const gunDers = Object.entries(prog[gun]||{}).filter(([,d])=>d).sort(([a],[b])=>a-b);
+    return `<div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+        <div style="font-size:16px;font-weight:700">${s.ad} <span style="font-weight:400;font-size:13px;color:var(--text2)">${ogr.length} öğrenci</span></div>
+        <span class="badge ${y?'b-green':'b-gray'}">${y?'✓ Yoklama alındı':'Yoklama bekleniyor'}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px">
+        ${gunDers.map(([saat,d])=>`<span class="ders-chip" style="background:#f0f0eb;color:#444">${saat}. ders: ${d}</span>`).join('')||`<span style="color:var(--text2);font-size:13px">Bugün ders programı girilmemiş</span>`}
+      </div>
+      ${!y ? `<button class="btn btn-primary btn-sm" onclick="APP.yokSinif=${s.id};APP.yokData={};gp('yoklamaAl')">
+        <i class="ti ti-clipboard-check"></i>Yoklama Al
+      </button>` : ''}
+    </div>`;
+  }).join('')}`;
+}
+
+function pgYoklamaAl() {
+  const u = APP.user;
+  const benim = ogretmenSiniflari(u.id);
+  const siniflar = APP.siniflar.filter(s=>benim.includes(s.id));
+  if (!APP.yokSinif || !siniflar.find(s=>s.id===APP.yokSinif)) APP.yokSinif = siniflar[0]?.id;
+  const s = APP.siniflar.find(x=>x.id===APP.yokSinif);
+  if (!s) return '<div class="empty-state"><i class="ti ti-x"></i>Sınıf bulunamadı</div>';
+  if (!APP.yokData) APP.yokData = {};
+  const ogr = sinifOgr(APP.yokSinif);
+  ogr.forEach(o=>{ if(!APP.yokData[o.id]) APP.yokData[o.id]='P'; });
+  const cnt = {P:0,A:0,L:0,E:0};
+  ogr.forEach(o=>{ const d=APP.yokData[o.id]||'P'; cnt[d]=(cnt[d]||0)+1; });
+  return `<div class="page-header"><div class="page-title"><i class="ti ti-clipboard-check"></i>Yoklama Al</div></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+    ${siniflar.map(s2=>`<button class="btn btn-sm${APP.yokSinif===s2.id?' btn-primary':''}" onclick="APP.yokSinif=${s2.id};APP.yokData={};refreshMain()">${s2.ad}</button>`).join('')}
+  </div>
+  <div class="sumbar">
+    <div class="sum-item" style="background:var(--green-bg);color:var(--green)"><span class="sum-n">${cnt.P}</span>Mevcut</div>
+    <div class="sum-item" style="background:var(--red-bg);color:var(--red)"><span class="sum-n">${cnt.A}</span>Devamsız</div>
+    <div class="sum-item" style="background:var(--amber-bg);color:var(--amber)"><span class="sum-n">${cnt.L}</span>Geç</div>
+    <div class="sum-item" style="background:var(--blue-bg);color:var(--blue-dark)"><span class="sum-n">${cnt.E}</span>Mazeretli</div>
+  </div>
+  <div style="font-size:12px;color:var(--text2);display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px">
+    <span>✅ Mevcut</span><span>❌ Devamsız</span><span>⏰ Geç</span><span>📋 Mazeretli</span>
+  </div>
+  <div class="card">
+    ${ogr.map(o=>{
+      const d = APP.yokData[o.id]||'P';
+      return `<div class="row">
+        ${ava(o.ad,'#EEEDFE','#3C3489',34)}
+        <div style="flex:1;min-width:0"><div style="font-weight:600">${o.ad}</div><div style="font-size:11px;color:var(--text2)">No: ${o.no}</div></div>
+        <div style="display:flex;gap:5px">
+          <button class="att-btn${d==='P'?' sel-P':''}" onclick="setAtt(${o.id},'P')" title="Mevcut">✅</button>
+          <button class="att-btn${d==='A'?' sel-A':''}" onclick="setAtt(${o.id},'A')" title="Devamsız">❌</button>
+          <button class="att-btn${d==='L'?' sel-L':''}" onclick="setAtt(${o.id},'L')" title="Geç">⏰</button>
+          <button class="att-btn${d==='E'?' sel-E':''}" onclick="setAtt(${o.id},'E')" title="Mazeretli">📋</button>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>
+  <button class="btn btn-primary btn-block" style="padding:14px;font-size:15px;margin-top:10px" onclick="kaydetYoklama(${APP.yokSinif})">
+    <i class="ti ti-device-floppy"></i>Yoklamayı Kaydet (${ogr.length} öğrenci)
+  </button>`;
+}
+
+function pgProgramim() {
+  const u = APP.user;
+  const benim = ogretmenSiniflari(u.id);
+  const siniflar = APP.siniflar.filter(s=>benim.includes(s.id));
+  if (!APP.tProgSinif || !siniflar.find(s=>s.id===APP.tProgSinif)) APP.tProgSinif = siniflar[0]?.id;
+  const prog = APP.programlar[APP.tProgSinif]||{};
+  const gun = bugunGun();
+  return `<div class="page-header"><div class="page-title"><i class="ti ti-calendar"></i>Ders Programım</div></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+    ${siniflar.map(s=>`<button class="btn btn-sm${APP.tProgSinif===s.id?' btn-primary':''}" onclick="APP.tProgSinif=${s.id};refreshMain()">${s.ad}</button>`).join('')}
+  </div>
+  <div class="card"><div class="tbl-wrap"><table class="prog-tbl">
+    <tr><th>Saat</th>${GUNLER.map(g=>`<th style="color:${g===gun?'var(--blue)':''};font-weight:${g===gun?700:500}">${g===gun?'⭐ '+g:g}</th>`).join('')}</tr>
+    ${SAATLER.map(s=>`<tr>
+      <td style="font-weight:700;color:var(--text2);background:var(--bg2)">${s}. ders</td>
+      ${GUNLER.map(g=>`<td>${dersChip((prog[g]||{})[s])}</td>`).join('')}
+    </tr>`).join('')}
+  </table></div></div>`;
+}
+
+function pgGecmisim() {
+  const u = APP.user;
+  const benim = ogretmenSiniflari(u.id);
+  const ykler = Object.values(APP.yoklamalar)
+    .filter(y=>benim.includes(y.sinif_id)&&y.ogretmen_id==u.id)
+    .sort((a,b)=>b.tarih.localeCompare(a.tarih));
+  return `<div class="page-header"><div class="page-title"><i class="ti ti-history"></i>Yoklama Geçmişim</div></div>
+  ${ykler.length===0 ? `<div class="empty-state"><i class="ti ti-clipboard-x"></i>Henüz yoklama kaydınız yok.</div>` :
+  ykler.map(y=>{
+    const s = APP.siniflar.find(x=>x.id===y.sinif_id); if(!s)return '';
+    const ogr = sinifOgr(s.id);
+    const detay = APP.yoklamaDetay[y.id]||{};
+    const mv=Object.values(detay).filter(x=>x==='P').length;
+    const ab=Object.values(detay).filter(x=>x==='A').length;
+    const lt=Object.values(detay).filter(x=>x==='L').length;
+    const ex=Object.values(detay).filter(x=>x==='E').length;
+    const pct=ogr.length?Math.round(mv/ogr.length*100):0;
+    return `<div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+        <span style="font-size:15px;font-weight:700">${s.ad} Sınıfı</span>
+        <div style="display:flex;gap:6px"><span class="badge b-gray">${tarihGoster(y.tarih)}</span><span class="badge b-green">%${pct}</span></div>
+      </div>
+      <div class="sumbar">
+        <div class="sum-item" style="background:var(--green-bg);color:var(--green)"><span class="sum-n">${mv}</span>Mevcut</div>
+        <div class="sum-item" style="background:var(--red-bg);color:var(--red)"><span class="sum-n">${ab}</span>Devamsız</div>
+        <div class="sum-item" style="background:var(--amber-bg);color:var(--amber)"><span class="sum-n">${lt}</span>Geç</div>
+        <div class="sum-item" style="background:var(--blue-bg);color:var(--blue-dark)"><span class="sum-n">${ex}</span>Mazeretli</div>
+      </div>
+    </div>`;
+  }).join('')}`;
+}
+
+function bugunGun() {
+  return GUNLER[new Date().getDay()-1] || 'Pazartesi';
+}
+
+// ═══════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════
+function om(type, data) { APP.modal={type,data}; render(); }
+function cm() { APP.modal=null; render(); }
+window.om=om; window.cm=cm;
+
+function renderModal() {
+  const {type,data} = APP.modal;
+  let body = '';
+
+  if (type==='sinifEkle') {
+    body=`<div class="modal-title">Sınıf Ekle <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Sınıf Adı</label><input id="m-sad" placeholder="ör: 11-A"></div>
+      <div class="form-group"><label class="form-label">Kapasite</label><input id="m-skap" type="number" value="30"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="sinifKaydet()"><i class="ti ti-check"></i>Kaydet</button></div>`;
+  }
+  else if (type==='sinifDetay') {
+    const s=APP.siniflar.find(x=>x.id===data);
+    const ogr=sinifOgr(data); const ogrs=sinifOgretmenler(data);
+    body=`<div class="modal-title">${s?.ad} Sınıfı <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div style="margin-bottom:12px"><span class="badge b-gray">${ogr.length} öğrenci</span> <span class="badge b-gray">Kapasite: ${s?.kapasite}</span></div>
+    <div class="form-group"><label class="form-label">Sorumlu Öğretmenler</label>
+    <div style="margin-top:4px">${ogrs.map(o=>`<span class="badge b-blue" style="margin:2px">${o.ad} — ${o.brans}</span>`).join('')||'<span style="color:#bbb">Atanmamış</span>'}</div></div>
+    <div class="form-group"><label class="form-label">Öğrenci Listesi</label>
+    <div style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius)">
+      ${ogr.map(o=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border)">
+        ${ava(o.ad,'#EEEDFE','#3C3489',28)}<span style="flex:1">${o.ad}</span><span class="badge b-gray">${o.no}</span></div>`).join('')}
+    </div></div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn" onclick="cm()">Kapat</button></div>`;
+  }
+  else if (type==='ogrEkle') {
+    body=`<div class="modal-title">Öğrenci Ekle <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ad Soyad</label><input id="m-ad" placeholder="Ad Soyad"></div>
+      <div class="form-group"><label class="form-label">Öğrenci No</label><input id="m-no" type="number" placeholder="101"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Sınıf</label><select id="m-sid">${APP.siniflar.map(s=>`<option value="${s.id}">${s.ad}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Veli Adı</label><input id="m-veli" placeholder="Veli ad soyad"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Veli Telefon</label><input id="m-tel" placeholder="0532-xxx-xxxx"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="ogrKaydet()"><i class="ti ti-check"></i>Kaydet</button></div>`;
+  }
+  else if (type==='ogrDuzenle') {
+    const o=APP.ogrenciler.find(x=>x.id===data);
+    if(!o) body='<p>Bulunamadı</p>';
+    else body=`<div class="modal-title">Öğrenci Düzenle <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ad Soyad</label><input id="m-ad" value="${o.ad}"></div>
+      <div class="form-group"><label class="form-label">No</label><input id="m-no" type="number" value="${o.no}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Sınıf</label><select id="m-sid">${APP.siniflar.map(s=>`<option value="${s.id}"${s.id===o.sinif_id?' selected':''}>${s.ad}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Veli Adı</label><input id="m-veli" value="${o.veli_ad||''}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Veli Tel</label><input id="m-tel" value="${o.veli_tel||''}"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="ogrGuncelle(${o.id})"><i class="ti ti-check"></i>Güncelle</button></div>`;
+  }
+  else if (type==='ogretmenEkle') {
+    body=`<div class="modal-title">Öğretmen Ekle <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ad Soyad</label><input id="m-tad" placeholder="Ad Soyad"></div>
+      <div class="form-group"><label class="form-label">Branş</label><input id="m-tbrans" placeholder="Matematik"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Kullanıcı Adı</label><input id="m-tuser" placeholder="ayse.yilmaz"></div>
+      <div class="form-group"><label class="form-label">Şifre</label><input id="m-tsifre" placeholder="güçlü şifre"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Sorumlu Sınıflar</label>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">
+      ${APP.siniflar.map(s=>`<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px"><input type="checkbox" class="t-cb" value="${s.id}" style="width:auto">${s.ad}</label>`).join('')}
+    </div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="ogretmenKaydet()"><i class="ti ti-check"></i>Kaydet</button></div>`;
+  }
+  else if (type==='ogretmenDuzenle') {
+    const o=APP.kullanicilar.find(x=>x.id===data);
+    const mevSiniflar=ogretmenSiniflari(o.id);
+    if(!o) body='<p>Bulunamadı</p>';
+    else body=`<div class="modal-title">Öğretmen Düzenle <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ad Soyad</label><input id="m-tad" value="${o.ad}"></div>
+      <div class="form-group"><label class="form-label">Branş</label><input id="m-tbrans" value="${o.brans||''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Kullanıcı Adı</label><input id="m-tuser" value="${o.kullanici_adi}"></div>
+      <div class="form-group"><label class="form-label">Şifre</label><input id="m-tsifre" value="${o.sifre}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Sorumlu Sınıflar</label>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">
+      ${APP.siniflar.map(s=>`<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px"><input type="checkbox" class="t-cb" value="${s.id}"${mevSiniflar.includes(s.id)?' checked':''} style="width:auto">${s.ad}</label>`).join('')}
+    </div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="ogretmenGuncelle(${o.id})"><i class="ti ti-check"></i>Güncelle</button></div>`;
+  }
+  else if (type==='dersEkle') {
+    body=`<div class="modal-title">Ders Ekle <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ders Adı</label><input id="m-dad" placeholder="Matematik"></div>
+      <div class="form-group"><label class="form-label">Kod</label><input id="m-dkod" placeholder="MAT" maxlength="4"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Renk</label>
+    <select id="m-drenk">${Object.keys(RENK_MAP).map(r=>`<option value="${r}">${r}</option>`).join('')}</select></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="dersKaydet()"><i class="ti ti-check"></i>Kaydet</button></div>`;
+  }
+  else if (type==='progDuzenle') {
+    const sid=data;
+    const prog=APP.programlar[sid]||{};
+    const g=APP.editGun||GUNLER[0];
+    body=`<div class="modal-title">${sinifAd(sid)} — Program <button class="btn btn-sm" onclick="cm()"><i class="ti ti-x"></i></button></div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px">
+      ${GUNLER.map(gn=>`<button class="btn btn-sm${g===gn?' btn-primary':''}" onclick="APP.editGun='${gn}';om('progDuzenle',${sid})">${gn}</button>`).join('')}
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">${g} günü</div>
+    ${SAATLER.map(s=>{const cur=(prog[g]||{})[s]||'';return`<div class="form-group" style="margin-bottom:8px">
+      <label class="form-label">${s}. saat</label>
+      <select id="ps-${s}"><option value="">— Boş —</option>${APP.dersler.map(d=>`<option value="${d.ad}"${cur===d.ad?' selected':''}>${d.ad}</option>`).join('')}</select>
+    </div>`;}).join('')}
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="cm()">İptal</button><button class="btn btn-primary" onclick="progKaydet(${sid},'${g}')"><i class="ti ti-check"></i>Kaydet</button></div>`;
+  }
+
+  return `<div class="modal-bg" onclick="if(event.target===this)cm()"><div class="modal">${body}</div></div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  DATABASE ACTIONS
+// ═══════════════════════════════════════════════
+window.setAtt = function(ogrId, durum) {
+  if (!APP.yokData) APP.yokData = {};
+  APP.yokData[ogrId] = durum;
+  refreshMain();
+};
+
+window.kaydetYoklama = async function(sinifId) {
+  const ogr = sinifOgr(sinifId);
+  if (!ogr.length) return;
+  try {
+    // Yoklama kaydı oluştur
+    const {data:yk, error:ykErr} = await sb.from('yoklamalar').upsert({
+      sinif_id: sinifId,
+      ogretmen_id: APP.user.id,
+      tarih: bugunTarih(),
+    }, {onConflict:'sinif_id,tarih'}).select().single();
+    if (ykErr) throw ykErr;
+
+    // Detay kayıtları
+    const detaylar = ogr.map(o=>({
+      yoklama_id: yk.id,
+      ogrenci_id: o.id,
+      durum: APP.yokData[o.id]||'P',
+    }));
+    const {error:detErr} = await sb.from('yoklama_detay').upsert(detaylar, {onConflict:'yoklama_id,ogrenci_id'});
+    if (detErr) throw detErr;
+
+    APP.yokData = null;
+    showToast('Yoklama başarıyla kaydedildi!');
+    await loadAll();
+    const m = $('main');
+    if (m) m.innerHTML = `<div style="text-align:center;padding:60px 20px">
+      <div style="font-size:56px;margin-bottom:16px">✅</div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:8px">Yoklama kaydedildi!</div>
+      <div style="font-size:14px;color:var(--text2);margin-bottom:20px">Müdür yardımcısı panelinde <b>anlık</b> görüntülenebilir.</div>
+      <button class="btn btn-primary" onclick="gp('derslerim')"><i class="ti ti-arrow-left"></i>Derslerime Dön</button>
+    </div>`;
+  } catch(e) {
+    showToast('Hata: ' + e.message, 'error');
+  }
+};
+
+window.sinifKaydet = async function() {
+  const ad = ($('m-sad')||{}).value?.trim();
+  const kap = parseInt(($('m-skap')||{}).value)||30;
+  if (!ad) return alert('Sınıf adı girin');
+  const {error} = await sb.from('siniflar').insert({ad, kapasite:kap});
+  if (error) return showToast(error.message,'error');
+  showToast('Sınıf eklendi'); await loadAll(); cm();
+};
+
+window.sinifSil = async function(id) {
+  if (!confirm('Bu sınıfı silmek istediğinizden emin misiniz? Bağlı öğrenciler ve yoklamalar da silinir.')) return;
+  const {error} = await sb.from('siniflar').delete().eq('id',id);
+  if (error) return showToast(error.message,'error');
+  showToast('Sınıf silindi'); await loadAll(); render();
+};
+
+window.ogrKaydet = async function() {
+  const ad=($('m-ad')||{}).value?.trim();
+  const no=parseInt(($('m-no')||{}).value)||0;
+  const sid=parseInt(($('m-sid')||{}).value);
+  if (!ad||!no||!sid) return alert('Ad, numara ve sınıf zorunlu');
+  const {error} = await sb.from('ogrenciler').insert({ad,no,sinif_id:sid,veli_ad:($('m-veli')||{}).value?.trim()||'',veli_tel:($('m-tel')||{}).value?.trim()||''});
+  if (error) return showToast(error.message,'error');
+  showToast('Öğrenci eklendi'); await loadAll(); cm();
+};
+
+window.ogrGuncelle = async function(id) {
+  const {error} = await sb.from('ogrenciler').update({
+    ad:($('m-ad')||{}).value?.trim(),
+    no:parseInt(($('m-no')||{}).value)||0,
+    sinif_id:parseInt(($('m-sid')||{}).value),
+    veli_ad:($('m-veli')||{}).value?.trim()||'',
+    veli_tel:($('m-tel')||{}).value?.trim()||'',
+  }).eq('id',id);
+  if (error) return showToast(error.message,'error');
+  showToast('Öğrenci güncellendi'); await loadAll(); cm();
+};
+
+window.ogrSil = async function(id) {
+  if (!confirm('Öğrenciyi sil?')) return;
+  const {error} = await sb.from('ogrenciler').delete().eq('id',id);
+  if (error) return showToast(error.message,'error');
+  showToast('Öğrenci silindi'); await loadAll(); render();
+};
+
+window.ogretmenKaydet = async function() {
+  const ad=($('m-tad')||{}).value?.trim();
+  const user=($('m-tuser')||{}).value?.trim();
+  const sifre=($('m-tsifre')||{}).value?.trim();
+  const brans=($('m-tbrans')||{}).value?.trim()||'';
+  if (!ad||!user||!sifre) return alert('Ad, kullanıcı adı ve şifre zorunlu');
+  const {data:yeni,error} = await sb.from('kullanicilar').insert({ad,kullanici_adi:user,sifre,rol:'ogretmen',brans}).select().single();
+  if (error) return showToast(error.message,'error');
+  const cbs = document.querySelectorAll('.t-cb:checked');
+  const sinifIds = Array.from(cbs).map(c=>parseInt(c.value));
+  if (sinifIds.length) {
+    await sb.from('ogretmen_sinif').insert(sinifIds.map(sid=>({kullanici_id:yeni.id,sinif_id:sid})));
+  }
+  showToast('Öğretmen eklendi'); await loadAll(); cm();
+};
+
+window.ogretmenGuncelle = async function(id) {
+  const ad=($('m-tad')||{}).value?.trim();
+  const user=($('m-tuser')||{}).value?.trim();
+  const sifre=($('m-tsifre')||{}).value?.trim();
+  const brans=($('m-tbrans')||{}).value?.trim()||'';
+  const {error} = await sb.from('kullanicilar').update({ad,kullanici_adi:user,sifre,brans}).eq('id',id);
+  if (error) return showToast(error.message,'error');
+  // sınıf atamalarını güncelle
+  await sb.from('ogretmen_sinif').delete().eq('kullanici_id',id);
+  const cbs = document.querySelectorAll('.t-cb:checked');
+  const sinifIds = Array.from(cbs).map(c=>parseInt(c.value));
+  if (sinifIds.length) {
+    await sb.from('ogretmen_sinif').insert(sinifIds.map(sid=>({kullanici_id:id,sinif_id:sid})));
+  }
+  showToast('Öğretmen güncellendi'); await loadAll(); cm();
+};
+
+window.ogretmenSil = async function(id) {
+  if (!confirm('Öğretmeni sil?')) return;
+  const {error} = await sb.from('kullanicilar').delete().eq('id',id);
+  if (error) return showToast(error.message,'error');
+  showToast('Öğretmen silindi'); await loadAll(); render();
+};
+
+window.dersKaydet = async function() {
+  const ad=($('m-dad')||{}).value?.trim();
+  const kod=($('m-dkod')||{}).value?.trim().toUpperCase();
+  const renk=($('m-drenk')||{}).value||'gray';
+  if (!ad||!kod) return alert('Ad ve kod zorunlu');
+  const {error} = await sb.from('dersler').insert({ad,kod,renk});
+  if (error) return showToast(error.message,'error');
+  showToast('Ders eklendi'); await loadAll(); cm();
+};
+
+window.dersSil = async function(id) {
+  if (!confirm('Dersi sil?')) return;
+  const {error} = await sb.from('dersler').delete().eq('id',id);
+  if (error) return showToast(error.message,'error');
+  showToast('Ders silindi'); await loadAll(); render();
+};
+
+window.progKaydet = async function(sid, gun) {
+  const rows = SAATLER.map(s=>({
+    sinif_id:sid, gun, saat:s, ders_adi:($('ps-'+s)||{}).value||''
+  }));
+  const {error} = await sb.from('ders_programi').upsert(rows, {onConflict:'sinif_id,gun,saat'});
+  if (error) return showToast(error.message,'error');
+  showToast('Program kaydedildi'); await loadAll(); cm();
+};
+
+// URL parametreli başlatma
+(async function() {
+  const p = new URLSearchParams(window.location.search);
+  const url = p.get('sb_url') ? decodeURIComponent(p.get('sb_url')) : (SUPABASE_URL !== 'https://PROJENIZ.supabase.co' ? SUPABASE_URL : null);
+  const key = p.get('sb_key') ? decodeURIComponent(p.get('sb_key')) : (SUPABASE_ANON_KEY !== 'BURAYA_ANON_KEY_YAPISTIRIN' ? SUPABASE_ANON_KEY : null);
+
+  if (!url || !key) { showSetup(); return; }
+  try {
+    sb = window.supabase.createClient(url, key);
+    await loadAll();
+    subscribeRealtime();
+    render();
+  } catch(e) {
+    showSetup(e.message);
+  }
+})();
+</script>
+</body>
+</html>
